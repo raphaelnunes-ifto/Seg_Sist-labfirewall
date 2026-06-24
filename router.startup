@@ -1,0 +1,4 @@
+#!/bin/bash
+# Roteador simulando a Internet
+ifconfig eth0 10.0.0.254 netmask 255.255.255.0 up
+echo 1 > /proc/sys/net/ipv4/ip_forward

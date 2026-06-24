@@ -1,0 +1,30 @@
+#!/bin/bash
+# Definicao da senha root
+echo -e "1234\n1234" | passwd root
+
+# Configurar root FTP
+sed -i 's|auth.*sufficient.*pam_ftp.so.*||' /etc/pam.d/ftp
+sed -i '/^root$/d' /etc/ftpusers
+
+# Configurar root SSH
+echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
+echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
+
+# Configuracao de rede do PC1 (Gateway/Firewall)
+ifconfig eth0 172.16.5.1 netmask 255.255.255.0 up
+ifconfig eth1 10.0.0.1 netmask 255.255.255.0 up
+
+# Rota padrao para a Internet (eth1)
+route add default gw 10.0.0.254
+
+# Habilitar encaminhamento de pacotes (IP forwarding)
+echo 1 > /proc/sys/net/ipv4/ip_forward
+
+# Iniciar servidor SSH
+/etc/init.d/ssh start 2>/dev/null || true
+
+# Executar script de firewall e SNAT
+/etc/firewall.sh
+
+# Iniciar FTP via inetd apos o firewall
+(sleep 40; /usr/sbin/inetd) &
